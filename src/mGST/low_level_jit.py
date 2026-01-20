@@ -91,11 +91,34 @@ def contract(X, j_vec):
     numpy.ndarray
         The contracted product of the matrices specified by the indices in `j_vec`.
     """
-    j_vec = j_vec[j_vec >= 0]
+    M1 = np.array(
+        [[ 1.+0.j,  0.+0.j,  0.+0.j,  0.+0.j],
+        [ 0.+0.j, -1.+0.j,  0.+0.j, -0.+0.j],
+        [ 0.+0.j,  0.+0.j, -1.+0.j, -0.+0.j],
+        [ 0.+0.j, -0.+0.j, -0.+0.j,  1.+0.j]],
+        dtype=np.complex128
+    )
+    M2 = np.array(
+        [[ 0.5+0.j,  0. -0.5j,  0. +0.5j,  0.5+0.j ],
+        [ 0.5+0.j,  0. +0.5j,  0. +0.5j, -0.5+0.j ],
+        [ 0.5+0.j,  0. -0.5j,  0. -0.5j, -0.5+0.j ],
+        [ 0.5+0.j,  0. +0.5j,  0. -0.5j,  0.5+0.j ]],
+        dtype=np.complex128
+    )
+
+    # j_vec = j_vec[j_vec >= 0]
     res = np.eye(X[0].shape[0])
     res = res.astype(np.complex128)
     for j in j_vec:
-        res = res.dot(X[j])
+        if j == 0 or j == 1:
+            res = res.dot(X[j])
+        elif j == 2:
+            res = res.dot(X[1]).dot(M1)
+        elif j == 3:
+            res = res.dot(X[2])
+        elif j == 4:
+            res = res.dot(X[2]).dot(M2)
+            
     return res
 
 
