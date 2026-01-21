@@ -311,7 +311,7 @@ def dK(X, K, E, rho, J, y, d, r, rK):
         The derivative of the Kraus operator K with respect to its parameters,
         reshaped to (d, rK, pdim, pdim), and scaled by 2/m/n_povm.
     """
-    K = K.reshape(d, rK, -1)
+    # K = K.reshape(d, rK, -1)
     pdim = int(np.sqrt(r))
     n_povm = y.shape[0]
     dK = np.zeros((d, rK, r))
@@ -321,12 +321,16 @@ def dK(X, K, E, rho, J, y, d, r, rK):
         for n in range(m):
             j = J[n][J[n] >= 0]
             for i in range(len(j)):
-                if j[i] == k:
+                if ((k == 0 and j[i] == 0) or
+                    (k == 1 and (j[i] == 1 or j[i] == 2)) or
+                    (k == 2 and (j[i] == 3 or j[i] == 4))
+                ):
                     for o in range(n_povm):
                         L = E[o].conj() @ contract(X, j[:i])
                         R = contract(X, j[i + 1:]) @ rho
-                        D_ind = L @ X[k] @ R - y[o, n]
-                        dK[k] += (D_ind * K[k].conj() @ np.kron(
+                        D_ind = L @ get_X(X, j[i]) @ R - y[o, n]
+                        Kk = get_K(K, j[i]).reshape(rK, -1)
+                        dK[k] += (D_ind * Kk.conj() @ np.kron(
                             L.reshape(pdim, pdim).T, R.reshape(pdim, pdim).T))
     return dK.reshape(d, rK, pdim, pdim) * 2 / m / n_povm
 
