@@ -40,7 +40,7 @@ def kill_numba_cache():
                     print(f"Failed on {root}. Error: {e}")
 
 
-@njit(cache=True)
+
 def local_basis(x, b, length):
     """Convert a base-10 integer to an integer in a specified base with a fixed number of digits.
 
@@ -71,7 +71,47 @@ def local_basis(x, b, length):
     return r
 
 
-@njit(cache=True)
+M1 = 1j * np.array([[1, 0], [0, -1]], dtype=np.complex128)
+M2 = np.array([[1 + 1j, -1 + 1j], [1 + 1j, 1 - 1j]], dtype=np.complex128) / 2
+
+def get_K(K, j):
+    if j == 0 or j == 1:
+        return K[j]
+    elif j == 2:
+        return K[1].dot(M1)
+    elif j == 3:
+        return K[2]
+    elif j == 4:
+        return K[2].dot(M2)
+
+
+
+MM1 = np.array(
+        [[ 1.+0.j,  0.+0.j,  0.+0.j,  0.+0.j],
+        [ 0.+0.j, -1.+0.j,  0.+0.j, -0.+0.j],
+        [ 0.+0.j,  0.+0.j, -1.+0.j, -0.+0.j],
+        [ 0.+0.j, -0.+0.j, -0.+0.j,  1.+0.j]],
+        dtype=np.complex128
+    )
+MM2 = np.array(
+    [[ 0.5+0.j,  0. -0.5j,  0. +0.5j,  0.5+0.j ],
+    [ 0.5+0.j,  0. +0.5j,  0. +0.5j, -0.5+0.j ],
+    [ 0.5+0.j,  0. -0.5j,  0. -0.5j, -0.5+0.j ],
+    [ 0.5+0.j,  0. +0.5j,  0. -0.5j,  0.5+0.j ]],
+    dtype=np.complex128
+)
+
+def get_X(X, j):
+    if j == 0 or j == 1:
+        return X[j]
+    elif j == 2:
+        return X[1].dot(MM1)
+    elif j == 3:
+        return X[2]
+    elif j == 4:
+        return X[2].dot(MM2)
+
+
 def contract(X, j_vec):
     """Contract a sequence of matrices in the given order.
 
@@ -91,38 +131,15 @@ def contract(X, j_vec):
     numpy.ndarray
         The contracted product of the matrices specified by the indices in `j_vec`.
     """
-    M1 = np.array(
-        [[ 1.+0.j,  0.+0.j,  0.+0.j,  0.+0.j],
-        [ 0.+0.j, -1.+0.j,  0.+0.j, -0.+0.j],
-        [ 0.+0.j,  0.+0.j, -1.+0.j, -0.+0.j],
-        [ 0.+0.j, -0.+0.j, -0.+0.j,  1.+0.j]],
-        dtype=np.complex128
-    )
-    M2 = np.array(
-        [[ 0.5+0.j,  0. -0.5j,  0. +0.5j,  0.5+0.j ],
-        [ 0.5+0.j,  0. +0.5j,  0. +0.5j, -0.5+0.j ],
-        [ 0.5+0.j,  0. -0.5j,  0. -0.5j, -0.5+0.j ],
-        [ 0.5+0.j,  0. +0.5j,  0. -0.5j,  0.5+0.j ]],
-        dtype=np.complex128
-    )
-
     # j_vec = j_vec[j_vec >= 0]
     res = np.eye(X[0].shape[0])
     res = res.astype(np.complex128)
     for j in j_vec:
-        if j == 0 or j == 1:
-            res = res.dot(X[j])
-        elif j == 2:
-            res = res.dot(X[1]).dot(M1)
-        elif j == 3:
-            res = res.dot(X[2])
-        elif j == 4:
-            res = res.dot(X[2]).dot(M2)
-            
+        if j >= 0:
+            res = res.dot(get_X(X, j))
     return res
 
 
-@njit(cache=True, fastmath=True)
 def objf(X, E, rho, J, y):
     """Calculate the objective function value for matrices, POVM elements, and target values.
 
@@ -159,7 +176,7 @@ def objf(X, E, rho, J, y):
     return objf / m / n_povm
 
 
-@njit(cache=True)
+
 def MVE_lower(X_true, E_true, rho_true, X, E, rho, J, n_povm):
     """Compute the lower bound of the mean value error (MVE) between true and estimated parameters.
 
@@ -210,7 +227,7 @@ def MVE_lower(X_true, E_true, rho_true, X, E, rho, J, n_povm):
     return dist / m, max_dist
 
 
-@njit(cache=True)
+
 def Mp_norm_lower(X_true, E_true, rho_true, X, E, rho, J, n_povm, p):
     """Compute the Mp-norm lower bound of the distance between true and estimated parameters.
 
@@ -260,7 +277,7 @@ def Mp_norm_lower(X_true, E_true, rho_true, X, E, rho, J, n_povm, p):
     return dist ** (1 / p) / m / n_povm, max_dist ** (1 / p)
 
 
-@njit(cache=True)
+
 def dK(X, K, E, rho, J, y, d, r, rK):
     """Compute the derivative of the Kraus operator K with respect to its parameters.
 
@@ -314,7 +331,6 @@ def dK(X, K, E, rho, J, y, d, r, rK):
     return dK.reshape(d, rK, pdim, pdim) * 2 / m / n_povm
 
 
-@njit(cache=True)
 def dK_dMdM(X, K, E, rho, J, y, d, r, rK):
     """Compute the derivatives of K, dM10, and dM11 for the given input parameters.
 
@@ -364,8 +380,8 @@ def dK_dMdM(X, K, E, rho, J, y, d, r, rK):
             R = contract(X, j[i + 1:]) @ rho
             for o in range(n_povm):
                 L = E[o].conj() @ C
-                D_ind = L @ X[k] @ R - y[o, n]
-                dM_loc = K[k].conj() @ np.kron(L.reshape(pdim, pdim).T, R.reshape(pdim, pdim).T)
+                D_ind = L @ get_X(X, k) @ R - y[o, n]
+                dM_loc = get_K(K, k).conj() @ np.kron(L.reshape(pdim, pdim).T, R.reshape(pdim, pdim).T)
                 dM[o, k, :, :] += dM_loc
                 dK[k] += D_ind * dM_loc
         for o in range(n_povm):
@@ -375,7 +391,6 @@ def dK_dMdM(X, K, E, rho, J, y, d, r, rK):
             2 * dM10 / m / n_povm, 2 * dM11 / m / n_povm)
 
 
-@njit(cache=True, parallel=False)
 def ddM(X, K, E, rho, J, y, d, r, rK):
     """Compute the second derivative of the objective function with respect to matrix elements.
 
@@ -521,7 +536,6 @@ def ddM(X, K, E, rho, J, y, d, r, rK):
             dconjdK.reshape(d, d, rK, rK, pdim, pdim, pdim, pdim) * 2 / m / n_povm)
 
 
-@njit(parallel=True, cache=True)
 def dA(X, A, B, J, y, r, pdim, n_povm):
     """Compute the derivative of A with respect to the objective function.
 
@@ -569,7 +583,6 @@ def dA(X, A, B, J, y, r, pdim, n_povm):
     return dA
 
 
-@njit(parallel=True, cache=True)
 def dB(X, A, B, J, y, pdim):
     """Compute the derivative of B with respect to the objective function.
 
@@ -611,7 +624,6 @@ def dB(X, A, B, J, y, pdim):
     return dB
 
 
-@njit(parallel=True, cache=True)
 def ddA_derivs(X, A, B, J, y, r, pdim, n_povm):
     """Calculate the derivatives of a given POVM element with respect to its parameters.
 
@@ -675,7 +687,6 @@ def ddA_derivs(X, A, B, J, y, r, pdim, n_povm):
             dconjdA * 2 / m / n_povm)
 
 
-@njit(parallel=True, cache=True)
 def ddB_derivs(X, A, B, J, y, r, pdim):
     """Calculate the derivatives of the isometry matrix B with respect to its parameters.
 
