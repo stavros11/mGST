@@ -26,13 +26,6 @@ from qiskit.quantum_info import SuperOp
 from qiskit.quantum_info.operators.measures import diamond_norm
 
 
-
-# rcParams.update({'figure.autolayout': True})
-plt.rc('text', usetex=True)
-plt.rc('text.latex', preamble=r'\usepackage{bm,amsmath,amssymb,lmodern}')
-plt.rcParams.update({'font.family':'computer-modern'})
-
-
 SMALL_SIZE = 7
 MEDIUM_SIZE = 9
 BIGGER_SIZE = 10
@@ -170,8 +163,8 @@ def gauge_opt(X, E, rho, target_mdl, weights):
     target_mdl = compatibility.arrays_to_pygsti_model(X_t,E_t,rho_t, basis = 'std') #For consistent gate labels
 
     gauge_optimized_mdl = gaugeopt_to_target(mdl, 
-                target_mdl,gauge_group = gaugegroup.UnitaryGaugeGroup(target_mdl.state_space, basis = 'pp'),
-                item_weights=weights)
+                target_mdl, # gauge_group = gaugegroup.UnitaryGaugeGroup(target_mdl.state_space, basis = 'pp'),
+                item_weights=weights)#, verbosity=10)
     return compatibility.pygsti_model_to_arrays(gauge_optimized_mdl,basis = 'std')  
 
 def report(X, E, rho, J, y, target_mdl, gate_labels):
